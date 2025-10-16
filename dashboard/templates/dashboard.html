@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monthly Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f8fb;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .dashboard-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .dashboard-header h1 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .chart-card {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        .chart-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .chart-title {
+            text-align: center;
+            color: #34495e;
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        .weekly-table-container {
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin: 40px auto;
+            max-width: 900px;
+        }
+
+        .weekly-table-title {
+            text-align: center;
+            color: #34495e;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: center;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        th {
+            background-color: #3498db;
+            color: white;
+            font-weight: 500;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+
+        tr:hover {
+            background-color: #f1f7fd;
+        }
+
+        .navigation {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 10px 25px;
+            background-color: #3498db;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: 500;
+            transition: background-color 0.3s;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .btn:hover {
+            background-color: #2980b9;
+        }
+
+        @media (max-width: 768px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-card {
+                padding: 15px;
+            }
+
+            th, td {
+                padding: 8px 10px;
+                font-size: 14px;
+            }
+        }
+        .chart-wrapper {
+    height: 320px;
+    position: relative;
+}
+
+    </style>
+<!-- Required Chart.js and plugin -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+
+
+</head>
+<body>
+    <div class="dashboard-header">
+        <h1>Maintenance Dashboard</h1>
+        <p>Plan vs Actual Comparison</p>
+    </div>
+
+    <div class="charts-container">
+        {% for trolley, chart_data in trolley_charts.items() %}
+        <div class="chart-card">
+            <div class="chart-title">{{ trolley|upper }} Zone</div>
+            <div class="chart-wrapper">
+                <canvas id="chart-{{ trolley }}"></canvas>
+            </div>
+        </div>
+
+<script>
+    var ctx = document.getElementById('chart-{{ trolley }}').getContext('2d');
+    var chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: {{ chart_data.labels|safe }},
+            datasets: [
+                {
+                    label: 'Plan',
+                    data: {{ chart_data.plan|safe }},
+                    backgroundColor: 'rgba(52, 152, 219, 0.8)',
+                    borderColor: 'rgba(52, 152, 219, 1)',
+                    borderWidth: 1
+                },
+                {
+                    label: 'Actual',
+                    data: {{ chart_data.actual|safe }},
+                    backgroundColor: 'rgba(231, 76, 60, 0.8)',
+                    borderColor: 'rgba(231, 76, 60, 1)',
+                    borderWidth: 1
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                x: {
+                    stacked: false,
+                    grid: { display: false },
+                    ticks: {
+                        maxRotation: 45,
+                        minRotation: 45
+                    }
+                },
+                y: {
+                    stacked: false,
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                    position: 'top',
+                    labels: {
+                        boxWidth: 12,
+                        padding: 20
+                    }
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false
+                },
+                datalabels: {
+                    anchor: 'end',
+                    align: 'end',
+                    offset: -2,
+                    color: '#000',
+                    font: {
+                        size: 11,
+                        weight: '600'
+                    },
+                    formatter: function(value) {
+                        return value;
+                    }
+                }
+            },
+            animation: {
+                duration: 1000
+            }
+        },
+        plugins: [ChartDataLabels]
+    });
+</script>
+
+
+
+        {% endfor %}
+    </div>
+
+    <div class="weekly-table-container">
+        <h2 class="weekly-table-title">Weekly Plan vs Actual UID Count</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Week</th>
+                    <th>Plan</th>
+                    <th>Actual</th>
+                    <th>Variance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in weekly_data %}
+                <tr>
+                    <td>{{ row['Week_Label'] }}</td>
+                    <td>{{ row['Plan'] | int }}</td>
+                    <td>{{ row['Actual'] | int }}</td>
+                    <td>{{ (row['Actual'] | int) - (row['Plan'] | int) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="navigation">
+        <form action="/records">
+            <button type="submit" class="btn">Back to Records</button>
+        </form>
+    </div>
+</body>
+</html>

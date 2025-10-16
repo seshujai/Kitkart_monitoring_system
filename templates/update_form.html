@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Update Record</title>
+<style>
+    body {
+        font-family: 'Segoe UI', sans-serif;
+        background-color: #f4f6f8;
+        margin: 0;
+        padding: 20px;
+    }
+
+    .container {
+        max-width: 800px;
+        background: white;
+        margin: auto;
+        padding: 20px 30px;
+        border-radius: 8px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    h2 {
+        text-align: center;
+        margin-bottom: 25px;
+        color: #333;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 15px;
+    }
+
+    .form-group label {
+        margin-bottom: 5px;
+        font-weight: 500;
+        color: #333;
+    }
+
+    .form-group input[type="text"],
+    .form-group input[type="date"],
+    .form-group select {
+        padding: 8px;
+        border-radius: 5px;
+        border: 1px solid #ccc;
+        font-size: 14px;
+    }
+
+    .checkpoint-entry {
+        background-color: #f1f1f1;
+        padding: 15px;
+        border-radius: 6px;
+        margin-bottom: 15px;
+    }
+
+    .btn-group {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    button {
+        padding: 8px 14px;
+        border: none;
+        border-radius: 5px;
+        background-color: #007bff;
+        color: white;
+        font-size: 14px;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background-color: #0056b3;
+    }
+
+    a button {
+        background-color: #6c757d;
+    }
+
+    a button:hover {
+        background-color: #5a6268;
+    }
+
+    .info {
+        color: #007bff;
+        font-size: 14px;
+        margin-bottom: 10px;
+    }
+
+    .warning {
+        color: red;
+        font-weight: bold;
+        margin-bottom: 10px;
+    }
+
+    /* Improved checkbox container styling */
+    .checkbox-container {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 10px;
+    }
+   .concern-input{
+   margin-left:10px;
+   }
+
+    .checkbox-header-row {
+        display: flex;
+        font-weight: bold;
+        padding: 8px 0;
+        border-bottom: 1px solid #ccc;
+        margin-bottom: 8px;
+    }
+
+    .checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 100px;
+        padding: 8px 0;
+    }
+
+    .checkbox-col {
+        flex: 2;
+        display: flex;
+        align-items: center;
+    }
+
+    .checkbox-col input[type="checkbox"] {
+        margin-right: 8px;
+    }
+
+    .concern-col, .action-col {
+        flex: 1;
+    }
+
+    .concern-col input, .action-col select {
+        width: 100%;
+        padding: 6px;
+        border-radius: 4px;
+        border: 1px solid #ccc;
+    }
+
+    /* RFID Popup styling */
+    .popup-form {
+        display: none;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        z-index: 1000;
+        width: 300px;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .container {
+            padding: 15px;
+        }
+
+        .checkbox-row {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .checkbox-col, .concern-col, .action-col {
+            width: 100%;
+
+        }
+    }
+</style>
+</head>
+
+<script>
+    // Your existing JavaScript code remains the same
+    function openRFIDPopup() {
+        document.getElementById('rfidPopup').style.display = 'block';
+        document.getElementById('rfidInput').value = '';
+        setTimeout(() => {
+            document.getElementById('rfidInput').focus();
+        }, 100);
+    }
+
+    function closeRFIDPopup() {
+        document.getElementById('rfidPopup').style.display = 'none';
+    }
+
+    function submitRFID() {
+        const rfid = document.getElementById('rfidInput').value.trim();
+        if (!rfid) return;
+
+        fetch(`/get_username/${rfid}`)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('user_name').value = data.user_name;
+                closeRFIDPopup();
+            })
+            .catch(err => {
+                alert("Error reading RFID. Please try again.");
+                console.error(err);
+            });
+    }
+        document.getElementById("rfidInput").addEventListener("keydown", function(event) {
+        if (event.key === "Enter") {
+            event.preventDefault(); // 🔒 Block form submit
+            submitRFID(); // ✅ Only run our function
+        }
+    });
+
+
+    function getTrolleyCategory() {
+        const selectElement = document.querySelector('select[name="trolley_category"]');
+        if (selectElement) return selectElement.value;
+
+        const inputElement = document.querySelector('input[name="trolley_category"]');
+        if (inputElement) return inputElement.value;
+
+        return "";
+    }
+
+    function updateRemarksDropdown() {
+        const trolleyCategory = getTrolleyCategory();
+        const remarksDropdown = document.getElementById('TPM Category');
+        const currentValue = remarksDropdown.value;
+
+        const previousDateInput = document.querySelector('input[name="previous_completed_date"]');
+        const isUidAssigned = previousDateInput && previousDateInput.readOnly;
+
+        remarksDropdown.innerHTML = '<option value="">Select</option>';
+
+        if (isUidAssigned) {
+            remarksDropdown.innerHTML += `<option value="Repair">Repair</option>`;
+        } else if (trolleyCategory === "Synchro") {
+            remarksDropdown.innerHTML += `
+                <option value="Complete Check For Synchro">Complete Check</option>
+                <option value="Repair">Repair</option>
+            `;
+        } else {
+            remarksDropdown.innerHTML += `
+                <option value="Primary Check">Primary Check</option>
+                <option value="Complete Check">Complete Check</option>
+                <option value="Repair">Repair</option>
+            `;
+        }
+
+        if (remarksDropdown.querySelector(`option[value="${currentValue}"]`)) {
+            remarksDropdown.value = currentValue;
+        }
+
+        updateCheckpoints();
+    }
+
+    function createCheckboxItem(item, index, isRepair = false) {
+        const uniqueId = Date.now() + Math.floor(Math.random() * 1000);
+        const checkboxId = `cp_${uniqueId}`;
+        const actionId = `action_${uniqueId}`;
+        const concernId = `concern_${uniqueId}`;
+
+        const actionOptions = isRepair
+            ? `
+                <option value="">Select</option>
+                <option value="Ng_Replaced">NG - Replaced</option>
+                <option value="Ng_Repaired">NG - Repaired</option>
+            `
+            : `
+                <option value="">Select</option>
+                <option value="Condition OK">Condition OK</option>
+                <option value="Ng_Replaced">NG - Replaced</option>
+                <option value="Ng_Repaired">NG - Repaired</option>
+            `;
+
+        return `
+            <div class="checkbox-row" data-group-id="${uniqueId}">
+                <div class="checkbox-col">
+                    <input type="checkbox" name="check_points[${uniqueId}]" value="${item}" id="${checkboxId}" onchange="toggleActionTaken(this)">
+                    <label for="${checkboxId}">${item}</label>
+                </div>
+                <div class="concern-col">
+                    <input type="text" name="concerns[${uniqueId}]" id="${concernId}" class="concern-input" placeholder="Concern" style="display: none;">
+                </div>
+                <div class="action-col">
+                    <select name="actions_taken[${uniqueId}]" id="${actionId}" class="action-taken-input" style="display: none;">
+                        ${actionOptions}
+                    </select>
+                </div>
+            </div>
+        `;
+    }
+
+    function toggleActionTaken(checkbox) {
+        const row = checkbox.closest('.checkbox-row');
+        const uniqueId = row.dataset.groupId;
+        const actionInput = document.getElementById(`action_${uniqueId}`);
+        const concernInput = document.getElementById(`concern_${uniqueId}`);
+
+        if (checkbox.checked) {
+            actionInput.style.display = 'block';
+            actionInput.required = true;
+            concernInput.style.display = 'block';
+            concernInput.required = false;
+        } else {
+            actionInput.style.display = 'none';
+            actionInput.required = false;
+            concernInput.style.display = 'none';
+            concernInput.required = false;
+        }
+    }
+
+    function getCheckpointHTML(remark, trolleyCategory) {
+        let checkboxes = '';
+
+        if (remark === 'Primary Check' || (remark === 'Complete Check' && trolleyCategory !== 'Synchro')) {
+            const primaryItems = [
+                "Check the bearings",
+                "Check front wheels",
+                "Check rear wheels",
+                "Check Guide wheel",
+                "Nylon supports",
+                "Protective elements for parts",
+                "Check safety locks for part holding"
+            ];
+
+            const completeItems = [
+                "General inspection",
+                "Cart structure",
+                "Bolted joints",
+                "Check AGV lock / Foot pedal",
+                "Check front trolley hook",
+                "Check rear trolley Hook",
+                "Trolley Painting"
+            ];
+
+            checkboxes = primaryItems.map((item, index) => createCheckboxItem(item, index)).join('');
+
+            if (remark === 'Complete Check') {
+                checkboxes += completeItems.map((item, index) =>
+                    createCheckboxItem(item, index + primaryItems.length)).join('');
+            }
+        } else if (remark === 'Complete Check For Synchro' && trolleyCategory === 'Synchro') {
+            const synchroItems = [
+                "Clean the dolly with cotton waste",
+                "Remove unwanted markings with IP",
+                "Inspect CCR Number plate",
+                "Replace foam/protector if damaged",
+                "Grease bearings for swivel and stationary wheels",
+                "Check all wheels rotate freely",
+                "Inspect guide wheel condition",
+                "Tighten and mark moving/guide wheel bolts",
+                "Inspect tow hook condition"
+            ];
+
+            checkboxes = synchroItems.map((item, index) => createCheckboxItem(item, index)).join('');
+        } else if (remark === 'Repair') {
+            const repairItems = [
+                "Bearings Issue",
+                "Front Wheels Issue",
+                "Rear Wheels Issue",
+                "Guide Wheel Issue",
+                "Nylon Supports Issue",
+                "Protective Elements For Parts Issue",
+                "Safety Locks For Part Holding Issue",
+                "General Inspection Issue",
+                "Cart Structure Issue",
+                "Bolted Joints Issue",
+                "AGV Lock/Foot Pedal Issue",
+                "Front Trolley Hook Issue",
+                "Rear Trolley Hook Issue",
+                "Trolley Painting Issue"
+            ];
+
+            checkboxes = repairItems.map((item, index) => createCheckboxItem(item, index, true)).join('');
+        }
+
+        const checkpointInput = `
+            <div class="checkbox-container">
+                <div class="checkbox-header-row">
+                    <div class="checkbox-col">Check Point</div>
+                    <div class="concern-col">Concern</div>
+                    <div class="action-col">Action Taken</div>
+                </div>
+                ${checkboxes}
+            </div>
+        `;
+
+        return checkpointInput;
+    }
+
+    function updateCheckpoints() {
+        const remark = document.getElementById('TPM Category').value;
+        const trolleyCategory = getTrolleyCategory();
+        const checkpointsContainer = document.getElementById('checkpoints-container');
+        checkpointsContainer.innerHTML = '';
+
+        if (!remark) return;
+
+        const checkpointEntry = document.createElement('div');
+        checkpointEntry.classList.add('checkpoint-entry');
+        checkpointEntry.innerHTML = getCheckpointHTML(remark, trolleyCategory);
+
+        checkpointsContainer.appendChild(checkpointEntry);
+    }
+
+    function addCheckpoint() {
+        const remark = document.getElementById('TPM Category').value;
+        const trolleyCategory = getTrolleyCategory();
+        const container = document.getElementById('checkpoints-container');
+
+        if (!remark) {
+            alert("Please select a remark before adding a checkpoint.");
+            return;
+        }
+
+        const newEntry = document.createElement('div');
+        newEntry.className = 'checkpoint-entry';
+        newEntry.innerHTML = getCheckpointHTML(remark, trolleyCategory);
+
+        container.appendChild(newEntry);
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        const trolleySelect = document.querySelector('select[name="trolley_category"]');
+        if (trolleySelect) {
+            trolleySelect.addEventListener('change', updateRemarksDropdown);
+        }
+
+        const trolleyInput = document.querySelector('input[name="trolley_category"]');
+        if (trolleyInput) {
+            trolleyInput.addEventListener('change', updateRemarksDropdown);
+        }
+
+        updateRemarksDropdown();
+    });
+</script>
+
+<div class="container">
+    <h2>Update Record for Trolley: {{ record.trolley_name }} (UID: {{ record.uid }})</h2>
+
+    {% if record.days_left is not none %}
+        <p class="{% if record.days_left <= 7 %}warning{% else %}info{% endif %}">
+            Days left until expiry: {{ record.days_left }}
+        </p>
+        {% if is_near_expiry %}
+            <p class="warning">⚠️ This trolley's check is expiring soon. You may want to select.</p>
+        {% endif %}
+    {% else %}
+        <p class="info">No expiry date set</p>
+    {% endif %}
+    {% if next_check_type %}
+        <p class="info">Next required check: {{ next_check_type }}</p>
+    {% endif %}
+
+    <form method="post">
+        <div class="form-group">
+            <label>Trolley Category:</label>
+            {% if allow_edit_trolley %}
+                <select name="trolley_category" required class="form-control">
+                    <option value="">Select</option>
+                    <option value="Kitkart" {% if record.trolley_category == 'kitkart' %}selected{% endif %}>Kitkart</option>
+                    <option value="Synchro" {% if record.trolley_category == 'synchro' %}selected{% endif %}>Synchro</option>
+                </select>
+            {% else %}
+                <!-- Show readonly input for display -->
+                <input type="text" class="form-control" value="{{ record.trolley_category }}" readonly>
+                <!-- Hidden field to ensure value is still submitted with the form -->
+                <input type="hidden" name="trolley_category" value="{{ record.trolley_category }}">
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label>Completed Date:</label>
+            {% if edit_previous_completed %}
+                <input type="date" name="previous_completed_date" value="{{ record.previous_completed_date }}" required>
+            {% else %}
+                <input type="text" name="previous_completed_date" value="{{ record.previous_completed_date }}" readonly>
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label>TPM Category:</label>
+            <select name="TPM Category" id="TPM Category" required onchange="updateCheckpoints()">
+                <option value="">Select</option>
+                {% if allow_all_remarks %}
+                    <!-- Show all options when full access is allowed -->
+                    <option value="Primary Check" {% if current_remark == 'Primary Check' %}selected{% endif %}>Primary Check</option>
+                    <option value="Complete Check" {% if current_remark == 'Complete Check' %}selected{% endif %}>Complete Check</option>
+                    <option value="Repair" {% if current_remark == 'Repair' %}selected{% endif %}>Repair</option>
+                {% else %}
+                    <!-- Only show Repair option when UID is assigned -->
+                    <option value="Repair" {% if current_remark == 'repair' %}selected{% endif %}>Repair</option>
+                {% endif %}
+            </select>
+        </div>
+
+        <div id="checkpoints-container">
+            <!-- Dynamic content for checkpoints will be displayed here -->
+        </div>
+
+        <!-- Scan RFID Button -->
+        <div class="form-group">
+            <label>User Name:</label>
+            <div style="display: flex; gap: 10px;">
+                <input type="text" name="user_name" id="user_name" readonly required style="flex: 1;">
+                <button type="button" onclick="openRFIDPopup()">Scan RFID</button>
+            </div>
+        </div>
+
+
+
+        <div class="btn-group">
+            <button type="submit">Save</button>
+            <a href="/records"><button type="button">Cancel</button></a>
+        </div>
+    </form>
+            <div class="popup-form" id="rfidPopup">
+            <h3 style="margin-top: 0; margin-bottom: 15px;">Scan your RFID</h3>
+             <input type="text" id="rfidInput" placeholder="Scan here..." style="width: 100%; margin-bottom: 10px;">
+            <div style="text-align: right;">
+                <button type="button" onclick="submitRFID()" style="margin-right: 10px;">Submit</button>
+                <button type="button" onclick="closeRFIDPopup()">Cancel</button>
+            </div>
+        </div>
+</div>
+</body>
+</html>

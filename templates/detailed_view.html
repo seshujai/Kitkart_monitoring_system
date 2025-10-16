@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zone Maintenance History</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .zone-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .zone-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .table th {
+            background-color: #f8f9fa;
+            position: sticky;
+            top: 0;
+        }
+        .status-completed { background-color: #28a745; color: white; }
+        .status-primary-completed { background-color: #17a2b8; color: white; }
+        .status-overdue { background-color: #dc3545; color: white; }
+        .status-due-soon { background-color: #ffc107; color: black; }
+        .status-no-checks { background-color: #6c757d; color: white; }
+        
+        .table-responsive { 
+            max-height: 70vh;
+            overflow: auto;
+        }
+        .history-table th:first-child,
+        .history-table td:first-child {
+            position: sticky;
+            left: 0;
+            background-color: white;
+            z-index: 2;
+        }
+        .badge {
+            font-size: 0.75em;
+        }
+        .card-header {
+            font-weight: bold;
+        }
+        .text-center{
+            color:black;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h2 class="mb-0">Zone Maintenance History</h2>
+                        <p class="mb-0">Click any zone to view trolley-wise completion history and status</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Zone Selection -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h4 class="mb-0">Select Zone</h4>
+                            <div class="text-muted">
+                                <i class="fas fa-info-circle"></i> Click on any zone below
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row" id="zone-buttons-container">
+                            <!-- Zones will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Zone Trolley History -->
+        <div class="row">
+            <div class="col-12">
+                <div id="zone-history-container">
+                    <!-- Trolley history will be displayed here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentZone = null;
+
+        // Load zones when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            loadZones();
+        });
+
+        function loadZones() {
+            showLoading('Loading zones...', 'zone-buttons-container');
+            
+            fetch('/api/all-zones')
+                .then(response => response.json())
+                .then(data => {
+                    if (data && data.length > 0) {
+                        displayZoneCards(data);
+                    } else {
+                        showError('No zones found', 'zone-buttons-container');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showError('Failed to load zones', 'zone-buttons-container');
+                });
+        }
+
+        function displayZoneCards(zones) {
+            const container = document.getElementById('zone-buttons-container');
+            container.innerHTML = '';
+
+            zones.forEach(zone => {
+                const col = document.createElement('div');
+                col.className = 'col-md-4 col-lg-2 mb-3';
+                col.innerHTML = `
+                    <div class="card zone-card text-center" onclick="loadZoneHistory('${zone.name}')">
+                        <div class="card-body">
+                            <h5 class="card-title">${zone.name}</h5>
+                            <p class="card-text">
+                                <small class="text-muted">${zone.total_trolleys} Trolleys</small>
+                            </p>
+                            <button class="btn btn-primary btn-sm">View History</button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(col);
+            });
+        }
+
+        function loadZoneHistory(zoneName) {
+            currentZone = zoneName;
+            
+            showLoading(`Loading ${zoneName} trolley history...`, 'zone-history-container');
+            
+            fetch(`/api/zone-history/${zoneName}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        showError(data.error, 'zone-history-container');
+                    } else {
+                        displayZoneHistory(data);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showError('Failed to load trolley history', 'zone-history-container');
+                });
+        }
+
+        function displayZoneHistory(data) {
+            const container = document.getElementById('zone-history-container');
+            
+            const html = `
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h4 class="mb-0">${data.zone} Zone - Trolley Maintenance History</h4>
+                                <p class="mb-0">Total Trolleys: ${data.total_trolleys} | Generated: ${data.generated_date}</p>
+                            </div>
+                            <div class="text-white">
+                                <span class="badge status-completed me-2">Completed</span>
+                                <span class="badge status-primary-completed me-2">Primary Completed</span>
+                                <span class="badge status-due-soon me-2">Due Soon</span>
+                                <span class="badge status-overdue me-2">Overdue</span>
+                                <span class="badge status-no-checks">No Checks</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <!-- Status Legend -->
+                        
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-striped history-table">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Trolley ID</th>
+                                        
+                                        <th class="text-center">Last Complete Check</th>
+                                        <th class="text-center">Last Primary Check</th>
+                                        <th class="text-center">Next Due Date</th>
+                                        <th class="text-center">Total Checks</th>
+                                        <th class="text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${data.trolley_history.map(trolley => `
+                                        <tr>
+                                            <td class="fw-bold">${trolley.trolley_name}</td>
+                                        
+                                            <td class="text-center">${trolley.last_complete_check}</td>
+                                            <td class="text-center">${trolley.last_primary_check}</td>
+                                            <td class="text-center ${isDueDatePassed(trolley.next_due_date) ? 'text-danger fw-bold' : ''}">
+                                                ${trolley.next_due_date}
+                                            </td>
+                                            <td class="text-center">
+                                                <span class="badge bg-secondary">${trolley.total_checks}</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <button class="btn btn-sm btn-outline-primary" onclick="viewTrolleyDetails('${data.zone}', '${trolley.trolley_name}')">
+                                                    <i class="fas fa-list"></i> Details
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Summary Statistics -->
+                        
+                    </div>
+                </div>
+            `;
+            
+            container.innerHTML = html;
+        }
+
+        function getStatusClass(status) {
+            if (status.includes('Completed') && !status.includes('Due') && !status.includes('Overdue')) {
+                return 'status-completed';
+            } else if (status.includes('Primary Completed') && !status.includes('Due') && !status.includes('Overdue')) {
+                return 'status-primary-completed';
+            } else if (status.includes('Overdue')) {
+                return 'status-overdue';
+            } else if (status.includes('Due')) {
+                return 'status-due-soon';
+            } else {
+                return 'status-no-checks';
+            }
+        }
+
+        function isDueDatePassed(dueDate) {
+            if (dueDate === 'N/A') return false;
+            const today = new Date();
+            const due = new Date(dueDate);
+            return due < today;
+        }
+
+        function generateSummaryStatistics(data) {
+            let completedCount = 0;
+            let primaryCompletedCount = 0;
+            let dueSoonCount = 0;
+            let overdueCount = 0;
+            let noChecksCount = 0;
+            
+            data.trolley_history.forEach(trolley => {
+                if (trolley.current_status.includes('Completed') && !trolley.current_status.includes('Due') && !trolley.current_status.includes('Overdue')) {
+                    completedCount++;
+                } else if (trolley.current_status.includes('Primary Completed') && !trolley.current_status.includes('Due') && !trolley.current_status.includes('Overdue')) {
+                    primaryCompletedCount++;
+                } else if (trolley.current_status.includes('Due Soon')) {
+                    dueSoonCount++;
+                } else if (trolley.current_status.includes('Overdue')) {
+                    overdueCount++;
+                } else {
+                    noChecksCount++;
+                }
+            });
+            
+            return `
+                <div class="row mt-4">
+                    <div class="col-md-12">
+                        <div class="card">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0"><i class="fas fa-chart-bar"></i> Zone Summary</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row text-center">
+                                    <div class="col-md-2 mb-3">
+                                        <div class="card bg-success text-white">
+                                            <div class="card-body py-2">
+                                                <h6>Completed</h6>
+                                                <h4>${completedCount}</h4>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2 mb-3">
+                                        <div class="card bg-info text-white">
+                                            <div class="card-body py-2">
+                                                <h6>Primary Done</h6>
+                                                <h4>${primaryCompletedCount}</h4>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2 mb-3">
+                                        <div class="card bg-warning text-dark">
+                                            <div class="card-body py-2">
+                                                <h6>Due Soon</h6>
+                                                <h4>${dueSoonCount}</h4>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2 mb-3">
+                                        <div class="card bg-danger text-white">
+                                            <div class="card-body py-2">
+                                                <h6>Overdue</h6>
+                                                <h4>${overdueCount}</h4>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2 mb-3">
+                                        <div class="card bg-secondary text-white">
+                                            <div class="card-body py-2">
+                                                <h6>No Checks</h6>
+                                                <h4>${noChecksCount}</h4>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-2 mb-3">
+                                        <div class="card bg-primary text-white">
+                                            <div class="card-body py-2">
+                                                <h6>Total</h6>
+                                                <h4>${data.total_trolleys}</h4>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function viewTrolleyDetails(zoneName, trolleyName) {
+            showLoading(`Loading details for ${trolleyName}...`, 'zone-history-container');
+            
+            fetch(`/api/trolley-details/${zoneName}/${trolleyName}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        showError(data.error, 'zone-history-container');
+                    } else {
+                        displayTrolleyDetails(data);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showError('Failed to load trolley details', 'zone-history-container');
+                });
+        }
+
+        function displayTrolleyDetails(data) {
+    const container = document.getElementById('zone-history-container');
+    
+    const html = `
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-arrow-left me-2" style="cursor: pointer;" onclick="loadZoneHistory('${data.zone}')"></i>
+                        ${data.trolley_name} - Detailed History 
+                    </h4>
+                    <span class="badge bg-light text-dark">${data.total_records} Records</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> 
+                    <strong>Days Difference:</strong> Shows number of days between consecutive checks (from current to previous check)
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped">
+                        <thead class="table-dark">
+                            <tr class="text-center">
+                                <th>Check Type</th>
+                                <th>Check Date</th>
+                                <th>Check Time</th>
+                                <th>Check Point</th>
+                                <th>Days Difference</th>
+                                <th>UID</th>
+                                <th>Concern</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data.detailed_history.map(record => `
+                                <tr>
+                                    <td class="fw-bold">${record.check_type}</td>
+                                    <td>${record.check_date}</td>
+                                    <td>${record.check_time}</td>
+                                    <td>${record.check_point}</td>
+                                    <td class="text-center">
+                                        ${record.days_difference ? 
+                                            `<span class="badge ${getDaysDifferenceClass(record.days_difference)}">${record.days_difference} days</span>` : 
+                                            '<span class="badge bg-secondary">First Check</span>'
+                                        }
+                                    </td>
+                                    <td>${record.technician}</td>
+                                    <td>${record.concern}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-3">
+                    <button class="btn btn-secondary" onclick="loadZoneHistory('${data.zone}')">
+                        <i class="fas fa-arrow-left"></i> Back to Zone View
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    container.innerHTML = html;
+}
+        function getDaysDifferenceClass(days) {
+            if (days <= 82) return 'bg-success';
+            if (days <= 97) return 'bg-warning text-dark';
+            return 'bg-danger';
+        }
+
+        function showLoading(message, containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <p class="mt-2">${message}</p>
+                </div>
+            `;
+        }
+
+        function showError(message, containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle"></i> ${message}
+                    <button class="btn btn-sm btn-outline-danger ms-2" onclick="loadZones()">Retry</button>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>

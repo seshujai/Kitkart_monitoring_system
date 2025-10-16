@@ -1,0 +1,30 @@
+Exists? True
+No new trolley alerts to send.
+RFID Server listening on 0.0.0.0:9000
+Accepted connection from ('192.168.1.30', 13517)
+ * Serving Flask app 'main'
+ * Debug mode: on
+Traceback (most recent call last):
+  File "D:\kitkart\kitkart\main.py", line 998, in sync_drive_to_local
+    drive_df = load_first_nonempty_sheet(drive_file_path)
+  File "D:\kitkart\kitkart\main.py", line 982, in load_first_nonempty_sheet
+    print(f"\u2705 Loaded sheet: {sheet} \u2192 {len(df)} rows, {len(df.columns)} columns")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\PMS\AppData\Local\Programs\Python\Python313\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u2705' in position 0: character maps to <undefined>
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "D:\kitkart\kitkart\main.py", line 1046, in repair_log
+    sync_drive_to_local()
+    ~~~~~~~~~~~~~~~~~~~^^
+  File "D:\kitkart\kitkart\main.py", line 1038, in sync_drive_to_local
+    print(f"\u274c Sync failed: {str(e)}")
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\PMS\AppData\Local\Programs\Python\Python313\Lib\encodings\cp1252.py", line 19, in encode
+    return codecs.charmap_encode(input,self.errors,encoding_table)[0]
+           ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+UnicodeEncodeError: 'charmap' codec can't encode character '\u274c' in position 0: character maps to <undefined>
